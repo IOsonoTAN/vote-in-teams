@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_TIME_SLOTS, TIME_PATTERN, buildEventDates, formatVoteDate, toDateInput, toDateTimeLocal, validateDateRange } from "@/lib/dates";
 import { parseEmailList } from "@/lib/links";
+import { parseOptionLines } from "@/lib/options";
 import type { EventView } from "@/lib/queries";
 
 type EventFormProps = { mode: "create" } | { mode: "edit"; event: EventView };
@@ -109,6 +110,7 @@ export function EventForm(props: EventFormProps) {
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState(() => initialState(props));
   const [invitesText, setInvitesText] = useState("");
+  const [optionsText, setOptionsText] = useState("");
   const [newTime, setNewTime] = useState("18:00");
 
   useEffect(() => {
@@ -145,6 +147,7 @@ export function EventForm(props: EventFormProps) {
       ? "Voting must end after it starts"
       : null;
   const invites = useMemo(() => parseEmailList(invitesText), [invitesText]);
+  const options = useMemo(() => parseOptionLines(optionsText), [optionsText]);
 
   function removeInvite(email: string) {
     setInvitesText([...invites.valid.filter((item) => item !== email), ...invites.invalid].join("\n"));
@@ -190,7 +193,7 @@ export function EventForm(props: EventFormProps) {
     };
     startTransition(async () => {
       if (props.mode === "create") {
-        const result = await createEvent({ ...payload, invitesText });
+        const result = await createEvent({ ...payload, invitesText, optionsText });
         if (result.ok) {
           toast.success("Event created");
           router.push(`/admin/events/${result.id}`);
@@ -439,6 +442,34 @@ export function EventForm(props: EventFormProps) {
                   className="h-10 rounded-xl"
                 />
               </Field>
+              {props.mode === "create" && (
+                <div className="mt-4 grid grid-cols-1 gap-2">
+                  <Field label={`Starting ${state.optionsLabel.toLowerCase() || "options"} (optional)`} htmlFor="event-options-start">
+                    <Textarea
+                      id="event-options-start"
+                      value={optionsText}
+                      onChange={(event) => setOptionsText(event.target.value)}
+                      placeholder={"Great Harbour International Buffet | https://example.com | https://maps.app.goo.gl/...\nAnother place"}
+                      className="min-h-24 rounded-xl"
+                    />
+                  </Field>
+                  <div className="grid grid-cols-1 gap-1" aria-live="polite">
+                    <p className="text-sm text-muted-foreground">
+                      One per line: Name | website | Google Maps link. The website and map link are optional.
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {options.valid.length} {options.valid.length === 1 ? "option" : "options"} ready
+                      {options.duplicates > 0 && ` · ${options.duplicates} duplicate ${options.duplicates === 1 ? "name" : "names"} skipped`}
+                    </p>
+                    {options.invalid.length > 0 && (
+                      <p className="flex items-center gap-1.5 text-sm text-destructive">
+                        <AlertCircle className="size-4" />
+                        Check these lines: {options.invalid.join(" / ")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -521,7 +552,7 @@ export function EventForm(props: EventFormProps) {
         <Button
           type="submit"
           size="lg"
-          disabled={pending || invites.invalid.length > 0}
+          disabled={pending || invites.invalid.length > 0 || (state.optionsEnabled && options.invalid.length > 0)}
           className="h-10 rounded-xl bg-brand-gradient px-6 text-white shadow-glow hover:opacity-90"
         >
           {pending && <Loader2 className="animate-spin" />}

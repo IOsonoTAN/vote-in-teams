@@ -226,6 +226,15 @@ export async function isInvited(eventId: string, email: string) {
   return emails.includes(email);
 }
 
+export async function getOptionNames(eventId: string): Promise<{ id: number; name: string }[]> {
+  const db = getDb();
+  return db
+    .select({ id: eventOptions.id, name: eventOptions.name })
+    .from(eventOptions)
+    .where(eq(eventOptions.eventId, eventId))
+    .orderBy(asc(eventOptions.createdAt));
+}
+
 export async function getInvites(eventId: string): Promise<InviteView[]> {
   const db = getDb();
   const rows = await db

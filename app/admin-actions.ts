@@ -16,6 +16,7 @@ import { invalidateEvent, invalidateInvites, invalidateResults } from "@/lib/cac
 import { MAX_TIME_SLOTS, TIME_PATTERN, buildEventDates, validateDateRange } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { isAdminEmail, normalizeEmail } from "@/lib/emails";
+import { MAX_OPTIONS_PER_ADD, MAX_OPTIONS_PER_EVENT, parseOptionLines } from "@/lib/options";
 import { parseEmailList } from "@/lib/links";
 import { sanitizeDescription } from "@/lib/sanitize";
 import { NotAllowedError, requireAdmin, requireEventOwner } from "@/lib/session";
@@ -101,7 +102,9 @@ export async function adminSignOut() {
   revalidatePath("/admin");
 }
 
-export async function createEvent(input: EventInput & { invitesText: string }): Promise<CreateEventResult> {
+export async function createEvent(
+  input: EventInput & { invitesText: string; optionsText?: string },
+): Promise<CreateEventResult> {
   try {
     const email = await requireAdmin();
     const parsed = eventSchema.parse(input);
@@ -111,6 +114,13 @@ export async function createEvent(input: EventInput & { invitesText: string }): 
     }
     if (invites.valid.length > MAX_INVITES) {
       return { ok: false, error: `You can invite at most ${MAX_INVITES} emails per event` };
+    }
+    const options = parsed.optionsEnabled ? parseOptionLines(input.optionsText ?? "") : { valid: [], invalid: [], duplicates: 0 };
+    if (options.invalid.length > 0) {
+      return { ok: false, error: `Invalid option: ${options.invalid[0]}` };
+    }
+    if (options.valid.length > MAX_OPTIONS_PER_ADD) {
+      return { ok: false, error: `You can add at most ${MAX_OPTIONS_PER_ADD} options at once` };
     }
 
     const db = getDb();
@@ -133,6 +143,19 @@ export async function createEvent(input: EventInput & { invitesText: string }): 
       }),
       ...(invites.valid.length > 0
         ? [db.insert(eventInvites).values(invites.valid.map((invite) => ({ eventId: id, email: invite })))]
+        : []),
+      ...(options.valid.length > 0
+        ? [
+            db.insert(eventOptions).values(
+              options.valid.map((option) => ({
+                eventId: id,
+                name: option.name,
+                url: option.url,
+                mapUrl: option.mapUrl,
+                createdBy: email,
+              })),
+            ),
+          ]
         : []),
     ]);
 
@@ -264,6 +287,56 @@ export async function removeInvite(eventId: string, email: string): Promise<Admi
     revalidatePath(`/admin/events/${event.id}`);
     revalidatePath(`/e/${event.id}`);
     return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export type AddOptionsResult = { ok: true; added: number; skipped: number } | { ok: false; error: string };
+
+export async function addOptionsAsOwner(eventId: string, text: string): Promise<AddOptionsResult> {
+  try {
+    const { event } = await requireEventOwner(eventId);
+    if (!event.optionsEnabled) {
+      return { ok: false, error: "Turn on the second question and save before adding options." };
+    }
+    const parsed = parseOptionLines(text ?? "");
+    if (parsed.invalid.length > 0) {
+      return { ok: false, error: `Check this line: ${parsed.invalid[0]}` };
+    }
+    if (parsed.valid.length === 0) {
+      return { ok: false, error: "Enter at least one option" };
+    }
+    if (parsed.valid.length > MAX_OPTIONS_PER_ADD) {
+      return { ok: false, error: `You can add at most ${MAX_OPTIONS_PER_ADD} options at once` };
+    }
+
+    const db = getDb();
+    const existing = await db
+      .select({ name: eventOptions.name })
+      .from(eventOptions)
+      .where(eq(eventOptions.eventId, event.id));
+    const existingNames = new Set(existing.map((row) => row.name.toLowerCase()));
+    const fresh = parsed.valid.filter((option) => !existingNames.has(option.name.toLowerCase()));
+    if (existing.length + fresh.length > MAX_OPTIONS_PER_EVENT) {
+      return { ok: false, error: `An event can have at most ${MAX_OPTIONS_PER_EVENT} options` };
+    }
+    if (fresh.length > 0) {
+      await db.insert(eventOptions).values(
+        fresh.map((option) => ({
+          eventId: event.id,
+          name: option.name,
+          url: option.url,
+          mapUrl: option.mapUrl,
+          createdBy: event.createdBy,
+        })),
+      );
+    }
+
+    await invalidateResults(event.id);
+    revalidatePath(`/admin/events/${event.id}`);
+    revalidatePath(`/e/${event.id}`);
+    return { ok: true, added: fresh.length, skipped: parsed.valid.length - fresh.length + parsed.duplicates };
   } catch (error) {
     return fail(error);
   }

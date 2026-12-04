@@ -18,7 +18,6 @@ export function EventDetailActions({ id, title }: { id: string; title: string })
       <CopyLinkButton eventId={id} />
       <Link
         href={`/e/${id}`}
-        target="_blank"
         className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-xl px-4")}
       >
         <ExternalLink />

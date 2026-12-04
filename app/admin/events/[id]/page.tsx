@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { EventDetailActions } from "@/components/event-detail-actions";
 import { EventForm } from "@/components/event-form";
 import { InvitesPanel } from "@/components/invites-panel";
-import { getEvent, getInvites } from "@/lib/queries";
+import { OptionsPanel } from "@/components/options-panel";
+import { getEvent, getInvites, getOptionNames } from "@/lib/queries";
 import { getAdminEmail } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
     notFound();
   }
 
-  const invites = await getInvites(event.id);
+  const [invites, options] = await Promise.all([getInvites(event.id), getOptionNames(event.id)]);
 
   return (
     <div className="mx-auto grid grid-cols-1 max-w-5xl gap-6">
@@ -33,6 +34,7 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
         <EventDetailActions id={event.id} title={event.title} />
       </div>
       <EventForm key={event.id} mode="edit" event={event} />
+      <OptionsPanel eventId={event.id} label={event.optionsLabel} enabled={event.optionsEnabled} options={options} />
       <InvitesPanel eventId={event.id} invites={invites} />
     </div>
   );
