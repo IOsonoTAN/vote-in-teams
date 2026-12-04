@@ -1,0 +1,91 @@
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export const MAX_RANGE_DAYS = 62;
+
+function parseIsoDate(value: string) {
+  if (!DATE_PATTERN.test(value)) {
+    return null;
+  }
+  const time = Date.parse(`${value}T00:00:00Z`);
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== value) {
+    return null;
+  }
+  return time;
+}
+
+export function validateDateRange(start: string, end: string): string | null {
+  const startTime = parseIsoDate(start);
+  const endTime = parseIsoDate(end);
+  if (startTime === null || endTime === null) {
+    return "Enter a valid start and end date";
+  }
+  if (endTime < startTime) {
+    return "The end date must be on or after the start date";
+  }
+  if ((endTime - startTime) / DAY_MS + 1 > MAX_RANGE_DAYS) {
+    return `The date range can be at most ${MAX_RANGE_DAYS} days`;
+  }
+  return null;
+}
+
+export function buildEventDates(start: string, end: string, includeWeekends: boolean) {
+  if (validateDateRange(start, end) !== null) {
+    return [];
+  }
+  const startTime = parseIsoDate(start) as number;
+  const endTime = parseIsoDate(end) as number;
+  const dates: string[] = [];
+  for (let time = startTime; time <= endTime; time += DAY_MS) {
+    const day = new Date(time).getUTCDay();
+    if (includeWeekends || (day !== 0 && day !== 6)) {
+      dates.push(new Date(time).toISOString().slice(0, 10));
+    }
+  }
+  return dates;
+}
+
+export function formatVoteDate(isoDate: string) {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return {
+    weekday: date.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+    month: date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }),
+    day: String(date.getUTCDate()),
+    label: date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+    full: date.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+  };
+}
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+export function toDateTimeLocal(value: Date | string) {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function toDateInput(value: Date) {
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+export type EventStatus = "upcoming" | "open" | "closed";
+
+export function getEventStatus(votingStartsAt: Date | string, votingEndsAt: Date | string, now = new Date()): EventStatus {
+  const start = new Date(votingStartsAt).getTime();
+  const end = new Date(votingEndsAt).getTime();
+  const current = now.getTime();
+  if (current < start) {
+    return "upcoming";
+  }
+  if (current >= end) {
+    return "closed";
+  }
+  return "open";
+}
