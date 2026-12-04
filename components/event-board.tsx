@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -88,6 +88,25 @@ export function EventBoard({ event, description, results, ballot, email, invited
   const [editing, setEditing] = useState<EditingOption | null>(null);
   const [deleting, setDeleting] = useState<{ id: number; name: string; asOwner: boolean } | null>(null);
 
+  const barRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!canVote || !bar) {
+      return;
+    }
+    const apply = () => {
+      document.body.style.paddingBottom = `${bar.offsetHeight}px`;
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      document.body.style.paddingBottom = "";
+    };
+  }, [canVote]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
@@ -172,7 +191,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
   }
 
   return (
-    <div className={cn("grid grid-cols-1 gap-6", canVote && "pb-24")}>
+    <div className="grid grid-cols-1 gap-6">
       <motion.header
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -497,6 +516,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
         {canVote && (
           <motion.div
             key="vote-bar"
+            ref={barRef}
             initial={{ y: 96, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 96, opacity: 0 }}
@@ -505,7 +525,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
           >
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0" aria-live="polite">
-                <p className="truncate text-sm font-medium">
+                <p className="text-sm leading-snug font-medium">
                   {selectedDates.size} {selectedDates.size === 1 ? "date" : "dates"}
                   {event.timeSlots.length > 0 && (
                     <>
@@ -521,15 +541,17 @@ export function EventBoard({ event, description, results, ballot, email, invited
                   )}{" "}
                   selected
                 </p>
-                <p className="flex h-5 items-center gap-1.5 text-xs text-muted-foreground">
+                <p className="flex min-h-5 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                   {dirty ? (
                     <>
-                      <span className="size-1.5 rounded-full bg-amber-500" />
-                      Unsaved changes
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span className="size-1.5 rounded-full bg-amber-500" />
+                        Unsaved changes
+                      </span>
                       <button
                         type="button"
                         onClick={resetSelection}
-                        className="ml-1 inline-flex items-center gap-1 rounded-md font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex items-center gap-1 rounded-md font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Undo2 className="size-3" />
                         Undo
@@ -546,7 +568,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
                 onClick={handleSubmit}
                 size="lg"
                 disabled={pending || (hasVoted ? !dirty : selectedDates.size + activeOptions.size === 0)}
-                className="h-10 rounded-xl bg-brand-gradient px-6 text-white shadow-glow hover:opacity-90"
+                className="h-10 shrink-0 rounded-xl bg-brand-gradient px-4 text-white shadow-glow hover:opacity-90 sm:px-6"
               >
                 {pending && <Loader2 className="animate-spin" />}
                 {pending ? "Saving" : hasVoted ? "Update my vote" : "Submit my vote"}
