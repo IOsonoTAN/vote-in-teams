@@ -84,12 +84,10 @@ Stack: Next.js (via vinext) on Cloudflare Workers, shadcn/ui, Tiptap, Motion, Ne
    pnpm exec cf deploy --prebuilt --mode production --secrets-file .env
    ```
 
-3. Later deploys: `pnpm deploy`. Secrets stay attached across deploys.
-4. To update a single secret, for example the creator list:
+   The Worker is served at `https://vote-in-teams.<your-subdomain>.workers.dev`. Your subdomain is shown in the deploy output. If Cloudflare asks you to register a workers.dev subdomain first, create one in the Cloudflare dashboard under Workers & Pages, then run the command again.
 
-   ```sh
-   pnpm exec cf workers secrets update --worker vote-in-teams --type secret_text
-   ```
+3. Later deploys: `pnpm run deploy`. Use `pnpm run`, because `pnpm deploy` is a built-in pnpm command and does not run this script. Secrets stay attached across deploys.
+4. To change a secret, for example the creator list, update `.env` and run the deploy command from step 2 again. Use `pnpm exec cf workers secrets list --mode production` to see which secrets are set.
 
 ## Caching
 
@@ -108,7 +106,7 @@ Each person's own ballot, the creator's event list and the invites panel are alw
 - `pnpm dev` starts the dev server.
 - `pnpm build` builds the Worker output.
 - `pnpm start` previews the built Worker locally.
-- `pnpm deploy` builds and deploys to Cloudflare Workers.
+- `pnpm run deploy` builds and deploys to Cloudflare Workers.
 - `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:push` manage the Neon schema with Drizzle.
 
 ## Important notes
