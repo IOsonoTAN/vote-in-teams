@@ -34,11 +34,21 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Checkbox } from "@/components/ui/checkbox";
 import { useNow } from "@/components/use-now";
 import { VoteBar } from "@/components/vote-bar";
-import { formatVoteDate, getEventStatus, leadingTimes, timeKey } from "@/lib/dates";
+import { buildCalendarWeeks, formatVoteDate, getEventStatus, timeKey } from "@/lib/dates";
 import type { Ballot, EventView, Results } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const REFRESH_INTERVAL_MS = 10000;
+
+const CALENDAR_WEEKDAYS = [
+  { label: "S", name: "Sunday" },
+  { label: "M", name: "Monday" },
+  { label: "T", name: "Tuesday" },
+  { label: "W", name: "Wednesday" },
+  { label: "TH", name: "Thursday" },
+  { label: "F", name: "Friday" },
+  { label: "S", name: "Saturday" },
+];
 
 type EventBoardProps = {
   event: EventView;
@@ -127,6 +137,13 @@ export function EventBoard({ event, description, results, ballot, email, invited
   const maxDateCount = Math.max(0, ...results.dates.map((item) => item.count));
   const maxOptionCount = Math.max(0, ...results.options.map((item) => item.count));
   const closed = status === "closed";
+
+  const dateCounts = useMemo(() => new Map(results.dates.map((item) => [item.date, item.count])), [results.dates]);
+  const calendarCells = useMemo(
+    () =>
+      buildCalendarWeeks(event.startDate, event.endDate, new Set(results.dates.map((item) => item.date))).flat(),
+    [event.startDate, event.endDate, results.dates],
+  );
 
   const timeCounts = useMemo(
     () => new Map(results.times.map((item) => [timeKey(item.date, item.time), item.count])),
@@ -261,66 +278,87 @@ export function EventBoard({ event, description, results, ballot, email, invited
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
-            {results.dates.map((item) => {
-              const { weekday, month, day } = formatVoteDate(item.date);
-              const selected = selectedDates.has(item.date);
-              const leading = item.count > 0 && item.count === maxDateCount;
-              const bestTimes = leadingTimes(results.times, item.date);
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+            {CALENDAR_WEEKDAYS.map((weekday) => (
+              <span key={weekday.name} title={weekday.name} className="pb-1 text-center text-xs font-medium text-muted-foreground">
+                {weekday.label}
+              </span>
+            ))}
+            {calendarCells.map((cell, index) => {
+              if (cell.date === null) {
+                return <span key={`pad-${index}`} aria-hidden="true" />;
+              }
+              const date = cell.date;
+              const { full, day, month } = formatVoteDate(date);
+              if (!cell.votable) {
+                return (
+                  <span
+                    key={cell.date}
+                    aria-disabled="true"
+                    aria-label={`${full}, not available`}
+                    title={`${full}, not available`}
+                    className="flex aspect-square cursor-not-allowed items-center justify-center rounded-xl text-sm tabular-nums text-muted-foreground opacity-40"
+                  >
+                    {day}
+                  </span>
+                );
+              }
+              const count = dateCounts.get(cell.date) ?? 0;
+              const selected = selectedDates.has(cell.date);
+              const leading = count > 0 && count === maxDateCount;
+              const label = `${full}, ${count} ${count === 1 ? "vote" : "votes"}`;
+              const showMonth = cell.date === event.startDate || day === "1";
               return (
-                <li key={item.date}>
-                  <motion.button
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={!canVote || pending}
-                    onClick={() => toggleDate(item.date)}
-                    whileTap={canVote ? { scale: 0.95 } : undefined}
+                <motion.button
+                  key={cell.date}
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={label}
+                  title={label}
+                  disabled={!canVote || pending}
+                  onClick={() => toggleDate(date)}
+                  whileTap={canVote ? { scale: 0.95 } : undefined}
+                  className={cn(
+                    "relative flex aspect-square w-full flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/60",
+                    selected ? "border-transparent bg-brand-gradient text-white shadow-glow" : "bg-card",
+                    canVote && !selected && "hover:border-primary/50 hover:bg-primary/5",
+                    !canVote && "cursor-default",
+                  )}
+                >
+                  <AnimatePresence>
+                    {selected && (
+                      <motion.span
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        exit={{ scale: 0 }}
+                        className="absolute top-0.5 left-0.5 flex size-3.5 items-center justify-center rounded-full bg-white/25"
+                      >
+                        <Check className="size-2.5" />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  {leading && (
+                    <Trophy
+                      className={cn("absolute top-0.5 right-0.5 size-3", selected ? "text-white" : "text-amber-500")}
+                      aria-label="Leading"
+                    />
+                  )}
+                  {showMonth && (
+                    <span className={cn("text-[0.6rem] leading-none font-medium", selected ? "text-white/80" : "text-muted-foreground")}>{month}</span>
+                  )}
+                  <span className="text-sm leading-none font-bold tabular-nums sm:text-base">{day}</span>
+                  <span
                     className={cn(
-                      "relative flex min-h-24 w-full flex-col items-center justify-center rounded-2xl border px-2 py-3 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/60",
-                      selected ? "border-transparent bg-brand-gradient text-white shadow-glow" : "bg-card",
-                      canVote && !selected && "hover:border-primary/50 hover:bg-primary/5",
-                      !canVote && "cursor-default",
+                      "rounded-full px-1 text-[0.6rem] leading-4 font-medium tabular-nums",
+                      selected ? "bg-white/20" : "bg-muted text-muted-foreground",
                     )}
                   >
-                    <AnimatePresence>
-                      {selected && (
-                        <motion.span
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          exit={{ scale: 0 }}
-                          className="absolute top-1.5 left-1.5 flex size-4 items-center justify-center rounded-full bg-white/25"
-                        >
-                          <Check className="size-3" />
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                    {leading && (
-                      <Trophy
-                        className={cn("absolute top-1.5 right-1.5 size-3.5", selected ? "text-white" : "text-amber-500")}
-                        aria-label="Leading"
-                      />
-                    )}
-                    <span className={cn("text-xs font-medium", selected ? "text-white/80" : "text-muted-foreground")}>{weekday}</span>
-                    <span className="text-2xl leading-tight font-bold tabular-nums">{day}</span>
-                    <span className={cn("text-xs", selected ? "text-white/80" : "text-muted-foreground")}>{month}</span>
-                    <span
-                      className={cn(
-                        "mt-1.5 rounded-full px-2 py-0.5 text-[0.7rem] font-medium tabular-nums",
-                        selected ? "bg-white/20" : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {item.count} {item.count === 1 ? "vote" : "votes"}
-                    </span>
-                    {bestTimes.length > 0 && (
-                      <span className={cn("mt-1 text-[0.7rem] leading-tight tabular-nums", selected ? "text-white/80" : "text-muted-foreground")}>
-                        Best {bestTimes.join(", ")}
-                      </span>
-                    )}
-                  </motion.button>
-                </li>
+                    {count}
+                  </span>
+                </motion.button>
               );
             })}
-          </ul>
+          </div>
         </CardContent>
       </Card>
 

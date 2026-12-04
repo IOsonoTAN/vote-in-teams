@@ -45,6 +45,30 @@ export function buildEventDates(start: string, end: string, includeWeekends: boo
   return dates;
 }
 
+export type CalendarCell = { date: string | null; votable: boolean };
+
+export function buildCalendarWeeks(start: string, end: string, votable: Set<string>): CalendarCell[][] {
+  const startTime = parseIsoDate(start);
+  const endTime = parseIsoDate(end);
+  if (startTime === null || endTime === null || endTime < startTime) {
+    return [];
+  }
+  const firstTime = startTime - new Date(startTime).getUTCDay() * DAY_MS;
+  const lastTime = endTime + (6 - new Date(endTime).getUTCDay()) * DAY_MS;
+  const weeks: CalendarCell[][] = [];
+  let week: CalendarCell[] = [];
+  for (let time = firstTime; time <= lastTime; time += DAY_MS) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    const inRange = time >= startTime && time <= endTime;
+    week.push({ date: inRange ? date : null, votable: inRange && votable.has(date) });
+    if (week.length === 7) {
+      weeks.push(week);
+      week = [];
+    }
+  }
+  return weeks;
+}
+
 export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const MAX_TIME_SLOTS = 12;
