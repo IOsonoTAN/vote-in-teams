@@ -1,10 +1,10 @@
 "use server";
 
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { dateVotes, eventInvites, eventOptions, events, optionVotes } from "@/db/schema";
+import { dateTimeVotes, dateVotes, eventInvites, eventOptions, events, optionVotes } from "@/db/schema";
 import {
   ADMIN_COOKIE,
   ADMIN_MAX_AGE_SECONDS,
@@ -13,7 +13,7 @@ import {
   verifyPasscode,
 } from "@/lib/crypto";
 import { invalidateEvent, invalidateInvites, invalidateResults } from "@/lib/cache";
-import { buildEventDates, validateDateRange } from "@/lib/dates";
+import { MAX_TIME_SLOTS, TIME_PATTERN, buildEventDates, validateDateRange } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { isAdminEmail, normalizeEmail } from "@/lib/emails";
 import { parseEmailList } from "@/lib/links";
@@ -37,6 +37,10 @@ const eventSchema = z
     optionsEnabled: z.boolean(),
     optionsLabel: z.string().trim().max(40, "Label is too long"),
     requireEmailVerification: z.boolean(),
+    timeSlots: z
+      .array(z.string().regex(TIME_PATTERN, "Enter times as HH:MM"))
+      .max(MAX_TIME_SLOTS, `You can add at most ${MAX_TIME_SLOTS} times`)
+      .transform((value) => [...new Set(value)].sort()),
   })
   .superRefine((value, context) => {
     const rangeError = validateDateRange(value.startDate, value.endDate);
@@ -124,6 +128,7 @@ export async function createEvent(input: EventInput & { invitesText: string }): 
         optionsEnabled: parsed.optionsEnabled,
         optionsLabel: parsed.optionsLabel || "Restaurant",
         requireEmailVerification: parsed.requireEmailVerification,
+        timeSlots: parsed.timeSlots,
         createdBy: email,
       }),
       ...(invites.valid.length > 0
@@ -161,9 +166,20 @@ export async function updateEvent(eventId: string, input: EventInput): Promise<A
           optionsEnabled: parsed.optionsEnabled,
           optionsLabel: parsed.optionsLabel || event.optionsLabel,
           requireEmailVerification: parsed.requireEmailVerification,
+          timeSlots: parsed.timeSlots,
         })
         .where(eq(events.id, event.id)),
       db.delete(dateVotes).where(and(eq(dateVotes.eventId, event.id), notInArray(dateVotes.date, dates))),
+      db
+        .delete(dateTimeVotes)
+        .where(
+          parsed.timeSlots.length > 0
+            ? and(
+                eq(dateTimeVotes.eventId, event.id),
+                or(notInArray(dateTimeVotes.date, dates), notInArray(dateTimeVotes.time, parsed.timeSlots)),
+              )
+            : eq(dateTimeVotes.eventId, event.id),
+        ),
     ]);
 
     await invalidateEvent(event.id);

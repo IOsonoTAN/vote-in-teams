@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CalendarDays, Clock3, Loader2, Mail, ShieldCheck, Utensils, X } from "lucide-react";
+import { AlarmClock, AlertCircle, CalendarDays, Clock3, Loader2, Mail, ShieldCheck, Utensils, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { createEvent, updateEvent } from "@/app/admin-actions";
@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { buildEventDates, formatVoteDate, toDateInput, toDateTimeLocal, validateDateRange } from "@/lib/dates";
+import { MAX_TIME_SLOTS, TIME_PATTERN, buildEventDates, formatVoteDate, toDateInput, toDateTimeLocal, validateDateRange } from "@/lib/dates";
 import { parseEmailList } from "@/lib/links";
 import type { EventView } from "@/lib/queries";
 
@@ -30,6 +30,8 @@ type FormState = {
   optionsEnabled: boolean;
   optionsLabel: string;
   requireEmailVerification: boolean;
+  timeEnabled: boolean;
+  timeSlots: string[];
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,6 +50,8 @@ function initialState(props: EventFormProps): FormState {
       optionsEnabled: event.optionsEnabled,
       optionsLabel: event.optionsLabel,
       requireEmailVerification: event.requireEmailVerification,
+      timeEnabled: event.timeSlots.length > 0,
+      timeSlots: event.timeSlots,
     };
   }
   return {
@@ -61,6 +65,8 @@ function initialState(props: EventFormProps): FormState {
     optionsEnabled: false,
     optionsLabel: "Restaurant",
     requireEmailVerification: false,
+    timeEnabled: false,
+    timeSlots: [],
   };
 }
 
@@ -103,6 +109,7 @@ export function EventForm(props: EventFormProps) {
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState(() => initialState(props));
   const [invitesText, setInvitesText] = useState("");
+  const [newTime, setNewTime] = useState("18:00");
 
   useEffect(() => {
     if (props.mode !== "create") {
@@ -143,10 +150,29 @@ export function EventForm(props: EventFormProps) {
     setInvitesText([...invites.valid.filter((item) => item !== email), ...invites.invalid].join("\n"));
   }
 
+  function addTime(value: string) {
+    if (!TIME_PATTERN.test(value) || state.timeSlots.includes(value)) {
+      return;
+    }
+    if (state.timeSlots.length >= MAX_TIME_SLOTS) {
+      toast.error(`You can add at most ${MAX_TIME_SLOTS} times`);
+      return;
+    }
+    patch({ timeSlots: [...state.timeSlots, value].sort() });
+  }
+
+  function removeTime(value: string) {
+    patch({ timeSlots: state.timeSlots.filter((item) => item !== value) });
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (rangeError || windowError) {
       toast.error(rangeError ?? windowError ?? "");
+      return;
+    }
+    if (state.timeEnabled && state.timeSlots.length === 0) {
+      toast.error("Add at least one time, or turn off the time question");
       return;
     }
     const payload = {
@@ -160,6 +186,7 @@ export function EventForm(props: EventFormProps) {
       optionsEnabled: state.optionsEnabled,
       optionsLabel: state.optionsLabel,
       requireEmailVerification: state.requireEmailVerification,
+      timeSlots: state.timeEnabled ? state.timeSlots : [],
     };
     startTransition(async () => {
       if (props.mode === "create") {
@@ -264,6 +291,93 @@ export function EventForm(props: EventFormProps) {
             </AnimatePresence>
           </ul>
         </div>
+      </Section>
+
+      <Section icon={<AlarmClock className="size-4" />} title="Times" description="Optional. After picking a date, people choose which of these times work.">
+        <label className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 px-4 py-3">
+          <span className="grid gap-0.5">
+            <span className="text-sm font-medium">Ask for a time after the date</span>
+            <span className="text-xs text-muted-foreground">People pick the times that work for each date they select.</span>
+          </span>
+          <Switch checked={state.timeEnabled} onCheckedChange={(checked) => patch({ timeEnabled: checked })} />
+        </label>
+        <AnimatePresence initial={false}>
+          {state.timeEnabled && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="grid grid-cols-1 gap-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                  <Field label="Add a time" htmlFor="event-time">
+                    <Input
+                      id="event-time"
+                      type="time"
+                      value={newTime}
+                      onChange={(event) => setNewTime(event.target.value)}
+                      className="h-10 rounded-xl"
+                    />
+                  </Field>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    className="h-10 rounded-xl px-4"
+                    onClick={() => addTime(newTime)}
+                    disabled={!TIME_PATTERN.test(newTime)}
+                  >
+                    Add time
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground">Quick add</span>
+                  {["12:00", "18:00", "19:00"].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => addTime(preset)}
+                      className="rounded-full border px-2.5 py-1 text-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  {state.timeSlots.length === 0
+                    ? "No times yet. Add at least one, or turn this off."
+                    : `${state.timeSlots.length} ${state.timeSlots.length === 1 ? "time" : "times"} added`}
+                </p>
+                <ul className="flex flex-wrap gap-1.5">
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {state.timeSlots.map((time) => (
+                      <motion.li
+                        key={time}
+                        layout
+                        initial={{ opacity: 0, scale: 0.85 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.85 }}
+                        transition={{ duration: 0.16 }}
+                        className="flex items-center gap-1 rounded-full bg-primary/10 py-1 pr-1 pl-3 text-xs tabular-nums text-primary"
+                      >
+                        {time}
+                        <button
+                          type="button"
+                          onClick={() => removeTime(time)}
+                          aria-label={`Remove ${time}`}
+                          className="flex size-5 items-center justify-center rounded-full outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </motion.li>
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </Section>
 
       <Section icon={<Clock3 className="size-4" />} title="Voting window" description="Votes can be cast and changed only between these times.">

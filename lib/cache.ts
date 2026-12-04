@@ -22,8 +22,8 @@ function getRedis() {
   return client;
 }
 
-export const eventKey = (eventId: string) => `event:${eventId}`;
-export const resultsKey = (eventId: string) => `results:v2:${eventId}`;
+export const eventKey = (eventId: string) => `event:v2:${eventId}`;
+export const resultsKey = (eventId: string) => `results:v3:${eventId}`;
 export const invitesKey = (eventId: string) => `invites:${eventId}`;
 
 export async function cacheGet<T>(key: string): Promise<T | null> {

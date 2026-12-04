@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   Check,
+  Clock3,
   Globe,
   Loader2,
   LogOut,
@@ -33,7 +34,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Checkbox } from "@/components/ui/checkbox";
 import { useNow } from "@/components/use-now";
 import { VoteBar } from "@/components/vote-bar";
-import { formatVoteDate, getEventStatus } from "@/lib/dates";
+import { formatVoteDate, getEventStatus, leadingTimes, timeKey } from "@/lib/dates";
 import type { Ballot, EventView, Results } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -77,10 +78,11 @@ export function EventBoard({ event, description, results, ballot, email, invited
   const canVote = signedIn && status === "open";
   const canManageOptions = signedIn && status !== "closed";
 
-  const baseline = useMemo(() => ballot ?? { dates: [], optionIds: [] }, [ballot]);
+  const baseline = useMemo(() => ballot ?? { dates: [], times: [], optionIds: [] }, [ballot]);
   const hasVoted = baseline.dates.length + baseline.optionIds.length > 0;
 
   const [selectedDates, setSelectedDates] = useState(() => new Set(baseline.dates));
+  const [selectedTimes, setSelectedTimes] = useState(() => new Set(baseline.times));
   const [selectedOptions, setSelectedOptions] = useState(() => new Set(baseline.optionIds));
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<EditingOption | null>(null);
@@ -101,13 +103,30 @@ export function EventBoard({ event, description, results, ballot, email, invited
     [selectedOptions, validOptionIds],
   );
 
-  const dirty = !sameSet(selectedDates, baseline.dates) || !sameSet(activeOptions, baseline.optionIds);
+  const dirty = !sameSet(selectedDates, baseline.dates) || !sameSet(selectedTimes, baseline.times) || !sameSet(activeOptions, baseline.optionIds);
 
   const maxDateCount = Math.max(0, ...results.dates.map((item) => item.count));
   const maxOptionCount = Math.max(0, ...results.options.map((item) => item.count));
   const closed = status === "closed";
 
+  const timeCounts = useMemo(
+    () => new Map(results.times.map((item) => [timeKey(item.date, item.time), item.count])),
+    [results.times],
+  );
+  const timeDates = canVote
+    ? results.dates.filter((item) => selectedDates.has(item.date))
+    : results.dates.filter((item) => results.times.some((entry) => entry.date === item.date));
+  const showTimes = event.timeSlots.length > 0 && timeDates.length > 0;
+
+  function toggleDate(date: string) {
+    if (selectedDates.has(date)) {
+      setSelectedTimes((current) => new Set([...current].filter((key) => !key.startsWith(`${date}T`))));
+    }
+    setSelectedDates((current) => toggle(current, date));
+  }
+
   function resetSelection() {
+    setSelectedTimes(new Set(baseline.times));
     setSelectedDates(new Set(baseline.dates));
     setSelectedOptions(new Set(baseline.optionIds));
   }
@@ -117,6 +136,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
       const result = await submitVote({
         eventId: event.id,
         dates: [...selectedDates],
+        times: [...selectedTimes],
         optionIds: [...activeOptions],
       });
       if (result.ok) {
@@ -227,13 +247,14 @@ export function EventBoard({ event, description, results, ballot, email, invited
               const { weekday, month, day } = formatVoteDate(item.date);
               const selected = selectedDates.has(item.date);
               const leading = item.count > 0 && item.count === maxDateCount;
+              const bestTimes = leadingTimes(results.times, item.date);
               return (
                 <li key={item.date}>
                   <motion.button
                     type="button"
                     aria-pressed={selected}
                     disabled={!canVote || pending}
-                    onClick={() => setSelectedDates((current) => toggle(current, item.date))}
+                    onClick={() => toggleDate(item.date)}
                     whileTap={canVote ? { scale: 0.95 } : undefined}
                     className={cn(
                       "relative flex min-h-24 w-full flex-col items-center justify-center rounded-2xl border px-2 py-3 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/60",
@@ -271,6 +292,11 @@ export function EventBoard({ event, description, results, ballot, email, invited
                     >
                       {item.count} {item.count === 1 ? "vote" : "votes"}
                     </span>
+                    {bestTimes.length > 0 && (
+                      <span className={cn("mt-1 text-[0.7rem] leading-tight tabular-nums", selected ? "text-white/80" : "text-muted-foreground")}>
+                        Best {bestTimes.join(", ")}
+                      </span>
+                    )}
                   </motion.button>
                 </li>
               );
@@ -278,6 +304,64 @@ export function EventBoard({ event, description, results, ballot, email, invited
           </ul>
         </CardContent>
       </Card>
+
+      {showTimes && (
+        <Card className="shadow-soft">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Clock3 className="size-4 text-primary" />
+              {canVote ? "Pick a time" : "Times"}
+            </CardTitle>
+            <CardDescription>
+              {canVote
+                ? "Choose the times that work for each date you selected. Leave a date empty if any time works."
+                : "Votes for each time on each date."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-4">
+            {timeDates.map((item) => {
+              const { weekday, label } = formatVoteDate(item.date);
+              const counts = event.timeSlots.map((time) => timeCounts.get(timeKey(item.date, time)) ?? 0);
+              const maxCount = Math.max(0, ...counts);
+              return (
+                <div key={item.date} className="grid grid-cols-1 gap-2 rounded-2xl border bg-card p-3.5">
+                  <p className="text-sm font-medium">
+                    <span className="text-muted-foreground">{weekday}</span> {label}
+                  </p>
+                  <ul className="flex flex-wrap gap-2">
+                    {event.timeSlots.map((time, index) => {
+                      const key = timeKey(item.date, time);
+                      const selected = selectedTimes.has(key);
+                      const count = counts[index];
+                      const leading = count > 0 && count === maxCount;
+                      return (
+                        <li key={key}>
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            disabled={!canVote || pending}
+                            onClick={() => setSelectedTimes((current) => toggle(current, key))}
+                            className={cn(
+                              "flex h-10 items-center gap-2 rounded-xl border px-3 text-sm tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/60",
+                              selected ? "border-transparent bg-brand-gradient text-white shadow-glow" : "bg-background",
+                              canVote && !selected && "hover:border-primary/50 hover:bg-primary/5",
+                              !canVote && "cursor-default",
+                            )}
+                          >
+                            {leading && <Trophy className={cn("size-3.5", selected ? "text-white" : "text-amber-500")} aria-label="Leading" />}
+                            <span className="font-medium">{time}</span>
+                            <span className={cn("text-xs", selected ? "text-white/80" : "text-muted-foreground")}>{count}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       {event.optionsEnabled && (
         <Card className="shadow-soft">
@@ -423,6 +507,12 @@ export function EventBoard({ event, description, results, ballot, email, invited
               <div className="min-w-0" aria-live="polite">
                 <p className="truncate text-sm font-medium">
                   {selectedDates.size} {selectedDates.size === 1 ? "date" : "dates"}
+                  {event.timeSlots.length > 0 && (
+                    <>
+                      {" · "}
+                      {selectedTimes.size} {selectedTimes.size === 1 ? "time" : "times"}
+                    </>
+                  )}
                   {event.optionsEnabled && (
                     <>
                       {" · "}

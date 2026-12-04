@@ -45,6 +45,20 @@ export function buildEventDates(start: string, end: string, includeWeekends: boo
   return dates;
 }
 
+export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const MAX_TIME_SLOTS = 12;
+
+export function timeKey(date: string, time: string) {
+  return `${date}T${time}`;
+}
+
+export function leadingTimes(times: { date: string; time: string; count: number }[], date: string) {
+  const rows = times.filter((item) => item.date === date);
+  const max = Math.max(0, ...rows.map((item) => item.count));
+  return max > 0 ? rows.filter((item) => item.count === max).map((item) => item.time).sort() : [];
+}
+
 export function formatVoteDate(isoDate: string) {
   const date = new Date(`${isoDate}T00:00:00Z`);
   return {

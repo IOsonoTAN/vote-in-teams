@@ -4,10 +4,10 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { dateVotes, eventOptions, optionVotes } from "@/db/schema";
+import { dateTimeVotes, dateVotes, eventOptions, optionVotes } from "@/db/schema";
 import { PARTICIPANT_COOKIE, PARTICIPANT_MAX_AGE_SECONDS, signSession } from "@/lib/crypto";
 import { invalidateResults } from "@/lib/cache";
-import { buildEventDates, getEventStatus } from "@/lib/dates";
+import { TIME_PATTERN, buildEventDates, getEventStatus } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { normalizeEmail } from "@/lib/emails";
 import { isGoogleMapsUrl, isHttpUrl } from "@/lib/links";
@@ -22,6 +22,7 @@ const emailSchema = z.string().trim().email("Enter a valid email address").max(2
 const voteSchema = z.object({
   eventId: z.string().min(1).max(40),
   dates: z.array(z.string()).max(100),
+  times: z.array(z.string().max(16)).max(1200),
   optionIds: z.array(z.number().int().positive()).max(200),
 });
 
@@ -106,6 +107,7 @@ export async function signOutParticipant(eventId: string) {
 export async function submitVote(input: {
   eventId: string;
   dates: string[];
+  times: string[];
   optionIds: number[];
 }): Promise<ActionResult> {
   try {
@@ -121,6 +123,20 @@ export async function submitVote(input: {
       return { ok: false, error: "One of the selected dates is not available" };
     }
 
+    const selectedDates = new Set(dates);
+    const allowedTimes = new Set(event.timeSlots);
+    const timeEntries = [...new Set(event.timeSlots.length > 0 ? parsed.times : [])].map((key) => ({
+      date: key.slice(0, 10),
+      time: key.slice(11),
+    }));
+    if (
+      timeEntries.some(
+        (entry) => !selectedDates.has(entry.date) || !TIME_PATTERN.test(entry.time) || !allowedTimes.has(entry.time),
+      )
+    ) {
+      return { ok: false, error: "One of the selected times is not available" };
+    }
+
     const db = getDb();
     const requestedIds = event.optionsEnabled ? [...new Set(parsed.optionIds)] : [];
     const existing =
@@ -134,6 +150,7 @@ export async function submitVote(input: {
 
     await db.batch([
       db.delete(dateVotes).where(and(eq(dateVotes.eventId, event.id), eq(dateVotes.email, email))),
+      db.delete(dateTimeVotes).where(and(eq(dateTimeVotes.eventId, event.id), eq(dateTimeVotes.email, email))),
       db
         .delete(optionVotes)
         .where(
@@ -147,6 +164,13 @@ export async function submitVote(input: {
         ),
       ...(dates.length > 0
         ? [db.insert(dateVotes).values(dates.map((date) => ({ eventId: event.id, email, date })))]
+        : []),
+      ...(timeEntries.length > 0
+        ? [
+            db
+              .insert(dateTimeVotes)
+              .values(timeEntries.map((entry) => ({ eventId: event.id, email, date: entry.date, time: entry.time }))),
+          ]
         : []),
       ...(optionIds.length > 0
         ? [db.insert(optionVotes).values(optionIds.map((optionId) => ({ optionId, email })))]

@@ -3,7 +3,7 @@
 import { CalendarClock, Clock3, Lock, Trophy } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { formatCountdown } from "@/components/use-now";
-import { formatVoteDate, type EventStatus } from "@/lib/dates";
+import { formatVoteDate, leadingTimes, type EventStatus } from "@/lib/dates";
 import type { Results } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +102,12 @@ export function EventStatusBanner({
                   <p className="text-xs text-muted-foreground">Winning date</p>
                   <p className="truncate text-sm font-semibold">
                     {winningDates.length > 0
-                      ? winningDates.map((item) => formatVoteDate(item.date).full).join(" · ")
+                      ? winningDates
+                          .map((item) => {
+                            const times = leadingTimes(results.times, item.date);
+                            return `${formatVoteDate(item.date).full}${times.length > 0 ? ` at ${times.join(" / ")}` : ""}`;
+                          })
+                          .join(" · ")
                       : "No votes were cast"}
                   </p>
                 </div>

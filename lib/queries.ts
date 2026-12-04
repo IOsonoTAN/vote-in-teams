@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { dateVotes, eventInvites, eventOptions, events, optionVotes } from "@/db/schema";
+import { dateTimeVotes, dateVotes, eventInvites, eventOptions, events, optionVotes } from "@/db/schema";
 import {
   CACHE_TTL_SECONDS,
   MISSING_TTL_SECONDS,
@@ -11,7 +11,7 @@ import {
   resultsKey,
 } from "@/lib/cache";
 import { getDb } from "@/lib/db";
-import { buildEventDates } from "@/lib/dates";
+import { buildEventDates, timeKey } from "@/lib/dates";
 
 export type EventView = {
   id: string;
@@ -25,10 +25,13 @@ export type EventView = {
   optionsEnabled: boolean;
   optionsLabel: string;
   requireEmailVerification: boolean;
+  timeSlots: string[];
   createdBy: string;
 };
 
 export type DateResult = { date: string; count: number };
+
+export type TimeResult = { date: string; time: string; count: number };
 
 export type OptionResult = {
   id: number;
@@ -43,12 +46,14 @@ export type Results = {
   voters: number;
   invited: number;
   dates: DateResult[];
+  times: TimeResult[];
   options: OptionResult[];
   voterEmails: string[] | null;
 };
 
 export type Ballot = {
   dates: string[];
+  times: string[];
   optionIds: number[];
 };
 
@@ -72,6 +77,7 @@ function toEventView(row: typeof events.$inferSelect): EventView {
     optionsEnabled: row.optionsEnabled,
     optionsLabel: row.optionsLabel,
     requireEmailVerification: row.requireEmailVerification,
+    timeSlots: row.timeSlots,
     createdBy: row.createdBy,
   };
 }
@@ -129,12 +135,17 @@ export async function getEventResults(event: EventView, viewerEmail: string | nu
 async function loadSharedResults(event: EventView): Promise<SharedResults> {
   const db = getDb();
 
-  const [dateRows, optionRows, voterRows, inviteRows] = await Promise.all([
+  const [dateRows, timeRows, optionRows, voterRows, inviteRows] = await Promise.all([
     db
       .select({ date: dateVotes.date, count: sql<number>`count(*)::int` })
       .from(dateVotes)
       .where(eq(dateVotes.eventId, event.id))
       .groupBy(dateVotes.date),
+    db
+      .select({ date: dateTimeVotes.date, time: dateTimeVotes.time, count: sql<number>`count(*)::int` })
+      .from(dateTimeVotes)
+      .where(eq(dateTimeVotes.eventId, event.id))
+      .groupBy(dateTimeVotes.date, dateTimeVotes.time),
     db
       .select({
         id: eventOptions.id,
@@ -167,6 +178,7 @@ async function loadSharedResults(event: EventView): Promise<SharedResults> {
     voters: voterEmails.length,
     invited: inviteRows[0]?.invited ?? 0,
     dates: dates.map((date) => ({ date, count: dateCounts.get(date) ?? 0 })),
+    times: timeRows,
     options: optionRows,
     voterEmails,
   };
@@ -175,11 +187,15 @@ async function loadSharedResults(event: EventView): Promise<SharedResults> {
 export async function getBallot(eventId: string, email: string): Promise<Ballot> {
   const db = getDb();
 
-  const [dateRows, optionRows] = await Promise.all([
+  const [dateRows, timeRows, optionRows] = await Promise.all([
     db
       .select({ date: dateVotes.date })
       .from(dateVotes)
       .where(and(eq(dateVotes.eventId, eventId), eq(dateVotes.email, email))),
+    db
+      .select({ date: dateTimeVotes.date, time: dateTimeVotes.time })
+      .from(dateTimeVotes)
+      .where(and(eq(dateTimeVotes.eventId, eventId), eq(dateTimeVotes.email, email))),
     db
       .select({ optionId: optionVotes.optionId })
       .from(optionVotes)
@@ -189,6 +205,7 @@ export async function getBallot(eventId: string, email: string): Promise<Ballot>
 
   return {
     dates: dateRows.map((row) => row.date),
+    times: timeRows.map((row) => timeKey(row.date, row.time)),
     optionIds: optionRows.map((row) => row.optionId),
   };
 }

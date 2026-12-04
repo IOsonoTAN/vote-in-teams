@@ -25,6 +25,7 @@ export const events = pgTable(
     optionsEnabled: boolean("options_enabled").notNull().default(false),
     optionsLabel: text("options_label").notNull().default("Restaurant"),
     requireEmailVerification: boolean("require_email_verification").notNull().default(false),
+    timeSlots: text("time_slots").array().notNull().default(sql`'{}'::text[]`),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -66,6 +67,19 @@ export const dateVotes = pgTable(
     date: text("date").notNull(),
   },
   (table) => [primaryKey({ columns: [table.eventId, table.email, table.date] })],
+);
+
+export const dateTimeVotes = pgTable(
+  "date_time_votes",
+  {
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    date: text("date").notNull(),
+    time: text("time").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.email, table.date, table.time] })],
 );
 
 export const eventOptions = pgTable(
