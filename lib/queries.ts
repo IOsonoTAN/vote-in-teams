@@ -24,6 +24,7 @@ export type EventView = {
   votingEndsAt: string;
   optionsEnabled: boolean;
   optionsLabel: string;
+  requireEmailVerification: boolean;
   createdBy: string;
 };
 
@@ -70,6 +71,7 @@ function toEventView(row: typeof events.$inferSelect): EventView {
     votingEndsAt: row.votingEndsAt.toISOString(),
     optionsEnabled: row.optionsEnabled,
     optionsLabel: row.optionsLabel,
+    requireEmailVerification: row.requireEmailVerification,
     createdBy: row.createdBy,
   };
 }

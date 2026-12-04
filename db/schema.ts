@@ -24,6 +24,7 @@ export const events = pgTable(
     votingEndsAt: timestamp("voting_ends_at", { withTimezone: true }).notNull(),
     optionsEnabled: boolean("options_enabled").notNull().default(false),
     optionsLabel: text("options_label").notNull().default("Restaurant"),
+    requireEmailVerification: boolean("require_email_verification").notNull().default(false),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -39,6 +40,20 @@ export const eventInvites = pgTable(
     email: text("email").notNull(),
   },
   (table) => [primaryKey({ columns: [table.eventId, table.email] })],
+);
+
+export const emailAttempts = pgTable(
+  "email_attempts",
+  {
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    ipHash: text("ip_hash").notNull(),
+    failures: integer("failures").notNull().default(0),
+    blockedUntil: timestamp("blocked_until", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.ipHash] })],
 );
 
 export const dateVotes = pgTable(

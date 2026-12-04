@@ -8,6 +8,13 @@
       "when": 1796354993402,
       "tag": "0000_fantastic_prima",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796358773159,
+      "tag": "0001_quick_centennial",
+      "breakpoints": true
     }
   ]
 }

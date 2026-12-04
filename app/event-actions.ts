@@ -12,6 +12,7 @@ import { getDb } from "@/lib/db";
 import { normalizeEmail } from "@/lib/emails";
 import { isGoogleMapsUrl, isHttpUrl } from "@/lib/links";
 import { getEvent, isInvited } from "@/lib/queries";
+import { blockedMessage, clearFailures, getBlock, recordFailure } from "@/lib/rate-limit";
 import { NotAllowedError, requireInvited } from "@/lib/session";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -62,10 +63,23 @@ export async function signInToEvent(input: { eventId: string; email: string }): 
     if (!event) {
       return { ok: false, error: "Event not found" };
     }
+    const blockedUntil = await getBlock(event.id);
+    if (blockedUntil) {
+      return { ok: false, error: blockedMessage(blockedUntil) };
+    }
+
     const email = normalizeEmail(parsed.data);
     if (!(await isInvited(event.id, email))) {
-      return { ok: false, error: "This email is not invited to this event" };
+      const failure = await recordFailure(event.id);
+      if (failure.blockedUntil) {
+        return { ok: false, error: blockedMessage(failure.blockedUntil) };
+      }
+      return {
+        ok: false,
+        error: `This email is not invited to this event. ${failure.attemptsLeft} ${failure.attemptsLeft === 1 ? "attempt" : "attempts"} left.`,
+      };
     }
+    await clearFailures(event.id);
 
     const cookieStore = await cookies();
     cookieStore.set(PARTICIPANT_COOKIE, await signSession("participant", email), {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CalendarDays, Clock3, Loader2, Mail, Utensils, X } from "lucide-react";
+import { AlertCircle, CalendarDays, Clock3, Loader2, Mail, ShieldCheck, Utensils, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { createEvent, updateEvent } from "@/app/admin-actions";
@@ -29,6 +29,7 @@ type FormState = {
   votingEndsAt: string;
   optionsEnabled: boolean;
   optionsLabel: string;
+  requireEmailVerification: boolean;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,6 +47,7 @@ function initialState(props: EventFormProps): FormState {
       votingEndsAt: toDateTimeLocal(event.votingEndsAt),
       optionsEnabled: event.optionsEnabled,
       optionsLabel: event.optionsLabel,
+      requireEmailVerification: event.requireEmailVerification,
     };
   }
   return {
@@ -58,6 +60,7 @@ function initialState(props: EventFormProps): FormState {
     votingEndsAt: "",
     optionsEnabled: false,
     optionsLabel: "Restaurant",
+    requireEmailVerification: false,
   };
 }
 
@@ -156,6 +159,7 @@ export function EventForm(props: EventFormProps) {
       votingEndsAt: new Date(state.votingEndsAt).toISOString(),
       optionsEnabled: state.optionsEnabled,
       optionsLabel: state.optionsLabel,
+      requireEmailVerification: state.requireEmailVerification,
     };
     startTransition(async () => {
       if (props.mode === "create") {
@@ -324,6 +328,21 @@ export function EventForm(props: EventFormProps) {
             </motion.div>
           )}
         </AnimatePresence>
+      </Section>
+
+      <Section icon={<ShieldCheck className="size-4" />} title="Access" description="Control who can open this event page.">
+        <label className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 px-4 py-3">
+          <span className="grid gap-0.5">
+            <span className="text-sm font-medium">Require email verification</span>
+            <span className="text-xs text-muted-foreground">
+              Visitors must enter an invited email before they can see this event. After 3 wrong attempts they are blocked for 1 hour.
+            </span>
+          </span>
+          <Switch
+            checked={state.requireEmailVerification}
+            onCheckedChange={(checked) => patch({ requireEmailVerification: checked })}
+          />
+        </label>
       </Section>
 
       {props.mode === "create" && (

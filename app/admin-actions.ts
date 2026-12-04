@@ -36,6 +36,7 @@ const eventSchema = z
     votingEndsAt: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "Enter a valid voting end"),
     optionsEnabled: z.boolean(),
     optionsLabel: z.string().trim().max(40, "Label is too long"),
+    requireEmailVerification: z.boolean(),
   })
   .superRefine((value, context) => {
     const rangeError = validateDateRange(value.startDate, value.endDate);
@@ -122,6 +123,7 @@ export async function createEvent(input: EventInput & { invitesText: string }): 
         votingEndsAt: new Date(parsed.votingEndsAt),
         optionsEnabled: parsed.optionsEnabled,
         optionsLabel: parsed.optionsLabel || "Restaurant",
+        requireEmailVerification: parsed.requireEmailVerification,
         createdBy: email,
       }),
       ...(invites.valid.length > 0
@@ -158,6 +160,7 @@ export async function updateEvent(eventId: string, input: EventInput): Promise<A
           votingEndsAt: new Date(parsed.votingEndsAt),
           optionsEnabled: parsed.optionsEnabled,
           optionsLabel: parsed.optionsLabel || event.optionsLabel,
+          requireEmailVerification: parsed.requireEmailVerification,
         })
         .where(eq(events.id, event.id)),
       db.delete(dateVotes).where(and(eq(dateVotes.eventId, event.id), notInArray(dateVotes.date, dates))),

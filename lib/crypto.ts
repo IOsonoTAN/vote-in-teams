@@ -106,6 +106,10 @@ export async function verifyPasscode(input: string) {
   return constantTimeEqual(toBase64Url(a), toBase64Url(b));
 }
 
+export async function hashIdentifier(value: string) {
+  return toBase64Url(await hmac(requireSessionSecret(), value));
+}
+
 export function generateEventId() {
   const alphabet = "abcdefghijkmnpqrstuvwxyz23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(10));
