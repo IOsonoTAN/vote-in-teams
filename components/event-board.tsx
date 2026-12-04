@@ -152,12 +152,12 @@ export function EventBoard({ event, description, results, ballot, email, invited
   }
 
   return (
-    <div className={cn("grid gap-6", canVote && "pb-24")}>
+    <div className={cn("grid grid-cols-1 gap-6", canVote && "pb-24")}>
       <motion.header
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-2">
@@ -192,11 +192,11 @@ export function EventBoard({ event, description, results, ballot, email, invited
 
       {signedIn ? (
         <div className="flex flex-col justify-between gap-2 rounded-2xl border bg-card/70 px-4 py-3 text-sm sm:flex-row sm:items-center">
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 break-words sm:truncate">
             Voting as <span className="font-medium">{email}</span>
             {hasVoted && <span className="text-muted-foreground"> · you have voted{canVote ? ", you can change it until voting closes" : ""}</span>}
           </span>
-          <Button type="button" variant="ghost" size="lg" className="h-10 rounded-xl" onClick={handleSignOut} disabled={pending}>
+          <Button type="button" variant="ghost" size="lg" className="h-10 w-full rounded-xl sm:w-auto" onClick={handleSignOut} disabled={pending}>
             <LogOut />
             Use a different email
           </Button>
@@ -294,7 +294,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
                   : "Suggested options and their votes."}
             </CardDescription>
             {canManageOptions && (
-              <CardAction>
+              <CardAction className="col-start-1 row-span-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
                 <Button variant="outline" size="lg" className="h-10 rounded-xl" onClick={openAddDialog}>
                   <Plus />
                   Add {event.optionsLabel.toLowerCase()}
@@ -308,7 +308,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
                 No options yet.{canManageOptions ? " Be the first to add one." : signedIn ? "" : " Enter your email to add one."}
               </p>
             )}
-            <ul className="grid gap-2.5">
+            <ul className="grid grid-cols-1 gap-2.5">
               <AnimatePresence initial={false} mode="popLayout">
                 {results.options.map((item) => {
                   const checked = selectedOptions.has(item.id);
@@ -331,7 +331,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
                       )}
                     >
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
-                        <label className={cn("flex min-w-0 flex-1 items-center gap-3 py-1", canVote && "cursor-pointer")}>
+                        <label className={cn("flex min-w-0 basis-full items-center gap-3 py-1 sm:flex-1 sm:basis-0", canVote && "cursor-pointer")}>
                           <Checkbox
                             checked={checked}
                             disabled={!canVote || pending}
@@ -345,7 +345,7 @@ export function EventBoard({ event, description, results, ballot, email, invited
                             {closed ? "Winner" : "Leading"}
                           </Badge>
                         )}
-                        <span className="w-16 text-right text-sm tabular-nums text-muted-foreground">
+                        <span className="mr-auto w-16 text-sm tabular-nums text-muted-foreground sm:mr-0 sm:text-right">
                           {item.count} {item.count === 1 ? "vote" : "votes"}
                         </span>
                         <span className="flex items-center">

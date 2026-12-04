@@ -14,7 +14,7 @@ export default async function NewEventPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
+    <div className="mx-auto grid grid-cols-1 max-w-3xl gap-6">
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">New event</h1>
         <p className="text-sm text-muted-foreground">Set it up once, then share the link with your invited people.</p>

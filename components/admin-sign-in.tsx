@@ -45,8 +45,8 @@ export function AdminSignIn() {
           <CardDescription>Sign in to create events and manage your own.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="grid gap-4">
-            <div className="grid gap-1.5">
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-1.5">
               <Label htmlFor="admin-email">Email</Label>
               <Input
                 id="admin-email"
@@ -58,7 +58,7 @@ export function AdminSignIn() {
                 className="h-10 rounded-xl"
               />
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid grid-cols-1 gap-1.5">
               <Label htmlFor="admin-passcode">Passcode</Label>
               <Input
                 id="admin-passcode"

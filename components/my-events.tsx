@@ -50,7 +50,7 @@ export function MyEvents({ email, events, initialNow }: MyEventsProps) {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">My events</h1>
@@ -107,7 +107,7 @@ export function MyEvents({ email, events, initialNow }: MyEventsProps) {
           </Link>
         </motion.div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AnimatePresence initial>
             {events.map((event, index) => {
               const status = getEventStatus(event.votingStartsAt, event.votingEndsAt, new Date(now));
@@ -137,7 +137,7 @@ export function MyEvents({ email, events, initialNow }: MyEventsProps) {
                         <CalendarDays className="size-4" />
                         {formatVoteDate(event.startDate).label} to {formatVoteDate(event.endDate).label}
                       </p>
-                      <div className="grid gap-2">
+                      <div className="grid grid-cols-1 gap-2">
                         <div className="flex items-center justify-between text-sm">
                           <span className="flex items-center gap-1.5 text-muted-foreground">
                             <Users className="size-4" />

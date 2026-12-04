@@ -57,8 +57,8 @@ export function InvitesPanel({ eventId, invites }: { eventId: string; invites: I
           {invites.length} invited · {votedCount} voted. Removing an invite also removes that person&apos;s vote.
         </CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4">
-        <form onSubmit={handleAdd} className="grid gap-2">
+      <CardContent className="grid grid-cols-1 gap-4">
+        <form onSubmit={handleAdd} className="grid grid-cols-1 gap-2">
           <Textarea
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -78,7 +78,7 @@ export function InvitesPanel({ eventId, invites }: { eventId: string; invites: I
             Nobody is invited yet. Add emails above so people can vote.
           </p>
         ) : (
-          <ul className="grid gap-1.5">
+          <ul className="grid grid-cols-1 gap-1.5">
             <AnimatePresence initial={false} mode="popLayout">
               {invites.map((invite) => (
                 <motion.li

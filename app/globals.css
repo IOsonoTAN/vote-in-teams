@@ -253,6 +253,16 @@
   overflow-x: auto;
 }
 
+.rich-content img,
+.rich-content table {
+  max-width: 100%;
+}
+
+.rich-content table {
+  display: block;
+  overflow-x: auto;
+}
+
 .rich-content hr {
   border-color: var(--border);
 }

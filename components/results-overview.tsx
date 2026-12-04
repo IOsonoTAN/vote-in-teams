@@ -82,8 +82,8 @@ export function ResultsOverview({ results, optionsEnabled, optionsLabel }: Resul
         </div>
         {results.voterEmails !== null && <VoterAvatars emails={results.voterEmails} />}
       </CardHeader>
-      <CardContent className={optionsEnabled ? "grid gap-8 md:grid-cols-2" : "grid gap-8"}>
-        <div className="grid content-start gap-3">
+      <CardContent className={optionsEnabled ? "grid grid-cols-1 gap-8 md:grid-cols-2" : "grid grid-cols-1 gap-8"}>
+        <div className="grid grid-cols-1 content-start gap-3">
           <h3 className="text-sm font-medium">Votes per date</h3>
           {totalDateVotes === 0 ? (
             <EmptyState>No date votes yet. Be the first to vote.</EmptyState>
@@ -104,12 +104,12 @@ export function ResultsOverview({ results, optionsEnabled, optionsLabel }: Resul
         </div>
 
         {optionsEnabled && (
-          <div className="grid content-start gap-3">
+          <div className="grid grid-cols-1 content-start gap-3">
             <h3 className="text-sm font-medium">{optionsLabel} share</h3>
             {options.length === 0 ? (
               <EmptyState>No options yet.</EmptyState>
             ) : (
-              <div className="grid gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 {totalOptionVotes === 0 ? (
                   <EmptyState>No votes yet.</EmptyState>
                 ) : (
@@ -136,7 +136,7 @@ export function ResultsOverview({ results, optionsEnabled, optionsLabel }: Resul
                     </div>
                   </div>
                 )}
-                <ul className="grid max-h-40 gap-1.5 overflow-y-auto pr-1 text-sm">
+                <ul className="grid grid-cols-1 max-h-40 gap-1.5 overflow-y-auto pr-1 text-sm">
                   {optionRows.map((item) => (
                     <li key={item.id} className="flex items-center gap-2">
                       <span

@@ -27,8 +27,8 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
   const invites = await getInvites(event.id);
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
-      <div className="grid gap-3">
+    <div className="mx-auto grid grid-cols-1 max-w-3xl gap-6">
+      <div className="grid grid-cols-1 gap-3">
         <h1 className="text-3xl font-bold tracking-tight text-balance">{event.title}</h1>
         <EventDetailActions id={event.id} title={event.title} />
       </div>

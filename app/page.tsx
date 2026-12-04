@@ -11,8 +11,8 @@ const STEPS = [
 
 export default function Home() {
   return (
-    <div className="grid gap-12 py-6 sm:py-12">
-      <section className="mx-auto grid max-w-2xl justify-items-center gap-5 text-center">
+    <div className="grid grid-cols-1 gap-12 py-6 sm:py-12">
+      <section className="mx-auto grid grid-cols-1 max-w-2xl justify-items-center gap-5 text-center">
         <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
           Decide <span className="text-brand-gradient">when and where</span>, together
         </h1>
@@ -35,7 +35,7 @@ export default function Home() {
         <p className="text-sm text-muted-foreground">Have an invite? Open the event link you were sent to vote.</p>
       </section>
 
-      <ul className="grid gap-4 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {STEPS.map((step) => (
           <li key={step.title} className="rounded-3xl border bg-card p-5 shadow-soft">
             <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">

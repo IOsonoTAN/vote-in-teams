@@ -88,7 +88,7 @@ export function EventStatusBanner({
           </div>
         )}
         {status === "closed" && (
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <span className="flex items-center gap-2 text-sm font-medium">
               <Lock className="size-4 text-muted-foreground" />
               Voting closed on {formatWindow(votingEndsAt)}. Final standings below.

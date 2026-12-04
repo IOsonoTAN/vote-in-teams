@@ -63,13 +63,13 @@ function OptionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
       <DialogHeader>
         <DialogTitle>{option ? `Edit ${noun}` : `Add a ${noun}`}</DialogTitle>
         <DialogDescription>Both links are optional.</DialogDescription>
       </DialogHeader>
-      <div className="grid gap-3">
-        <div className="grid gap-1.5">
+      <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-1.5">
           <Label htmlFor="option-name">Name</Label>
           <Input
             id="option-name"
@@ -81,7 +81,7 @@ function OptionForm({
             className="h-10 rounded-xl"
           />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5">
           <Label htmlFor="option-url">Website link</Label>
           <Input
             id="option-url"
@@ -93,7 +93,7 @@ function OptionForm({
             className="h-10 rounded-xl"
           />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5">
           <Label htmlFor="option-map-url">Google Maps link</Label>
           <Input
             id="option-map-url"

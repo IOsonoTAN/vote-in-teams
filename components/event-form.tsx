@@ -84,14 +84,14 @@ function Section({
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4">{children}</CardContent>
+      <CardContent className="grid grid-cols-1 gap-4">{children}</CardContent>
     </Card>
   );
 }
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid grid-cols-1 gap-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
     </div>
@@ -183,7 +183,7 @@ export function EventForm(props: EventFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-5">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5">
       <Section icon={<CalendarDays className="size-4" />} title="Basics" description="Name your event and tell people what it is about.">
         <Field label="Title" htmlFor="event-title">
           <Input
@@ -202,7 +202,7 @@ export function EventForm(props: EventFormProps) {
       </Section>
 
       <Section icon={<CalendarDays className="size-4" />} title="Dates" description="People vote on the days in this range.">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="First day" htmlFor="event-start">
             <Input
               id="event-start"
@@ -226,13 +226,13 @@ export function EventForm(props: EventFormProps) {
           </Field>
         </div>
         <label className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 px-4 py-3">
-          <span className="grid gap-0.5">
+          <span className="grid grid-cols-1 gap-0.5">
             <span className="text-sm font-medium">Include weekends</span>
             <span className="text-xs text-muted-foreground">Turn on to let people vote on Saturdays and Sundays too.</span>
           </span>
           <Switch checked={state.includeWeekends} onCheckedChange={(checked) => patch({ includeWeekends: checked })} />
         </label>
-        <div className="grid gap-2" aria-live="polite">
+        <div className="grid grid-cols-1 gap-2" aria-live="polite">
           {rangeError ? (
             <p className="flex items-center gap-1.5 text-sm text-destructive">
               <AlertCircle className="size-4" />
@@ -267,7 +267,7 @@ export function EventForm(props: EventFormProps) {
       </Section>
 
       <Section icon={<Clock3 className="size-4" />} title="Voting window" description="Votes can be cast and changed only between these times.">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Voting opens" htmlFor="event-opens">
             <Input
               id="event-opens"
@@ -300,7 +300,7 @@ export function EventForm(props: EventFormProps) {
 
       <Section icon={<Utensils className="size-4" />} title="Second question" description="Optional. Let people suggest and vote on options, like a restaurant.">
         <label className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 px-4 py-3">
-          <span className="grid gap-0.5">
+          <span className="grid grid-cols-1 gap-0.5">
             <span className="text-sm font-medium">Enable a second question</span>
             <span className="text-xs text-muted-foreground">Invited people can add options with a website and Google Maps link.</span>
           </span>
@@ -332,7 +332,7 @@ export function EventForm(props: EventFormProps) {
 
       <Section icon={<ShieldCheck className="size-4" />} title="Access" description="Control who can open this event page.">
         <label className="flex items-center justify-between gap-4 rounded-xl border bg-muted/30 px-4 py-3">
-          <span className="grid gap-0.5">
+          <span className="grid grid-cols-1 gap-0.5">
             <span className="text-sm font-medium">Require email verification</span>
             <span className="text-xs text-muted-foreground">
               Visitors must enter an invited email before they can see this event. After 3 wrong attempts they are blocked for 1 hour.
@@ -354,7 +354,7 @@ export function EventForm(props: EventFormProps) {
             aria-label="Invited emails"
             className="min-h-28 rounded-xl"
           />
-          <div className="grid gap-2" aria-live="polite">
+          <div className="grid grid-cols-1 gap-2" aria-live="polite">
             <p className="text-sm text-muted-foreground">
               {invites.valid.length} {invites.valid.length === 1 ? "email" : "emails"} invited
             </p>

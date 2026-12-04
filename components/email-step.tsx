@@ -54,7 +54,7 @@ export function EmailStep({
 
   const form = (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-      <div className="grid flex-1 gap-1.5">
+      <div className="grid grid-cols-1 flex-1 gap-1.5">
         <Label htmlFor="participant-email" className="sr-only">
           Email
         </Label>
@@ -79,7 +79,7 @@ export function EmailStep({
 
   if (bare) {
     return (
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <p className={blocked ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{message}</p>
         {form}
       </div>
@@ -88,11 +88,11 @@ export function EmailStep({
 
   return (
     <Card className="ring-primary/30 shadow-glow">
-      <CardContent className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
+      <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
         <span className="hidden size-12 items-center justify-center rounded-2xl bg-brand-gradient text-white shadow-glow sm:flex">
           <Mail className="size-5" />
         </span>
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           <div>
             <h2 className="text-base font-semibold">{heading}</h2>
             <p className={blocked ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{message}</p>

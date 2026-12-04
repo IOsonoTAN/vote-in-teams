@@ -7,8 +7,10 @@ export function AppFooter() {
     <footer className="border-t">
       <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-4 py-6 text-center text-sm text-muted-foreground sm:flex-row sm:justify-between sm:text-left">
         <p className="max-w-xl">
-          VoteInTeams is open source under the MIT license. Download it and install it on your own Cloudflare Workers,
-          Neon, and Upstash accounts.
+          VoteInTeams is open source under the MIT license.
+        </p>
+        <p className="max-w-xl">
+          Download it and install it on your own Cloudflare Workers, Neon, and Upstash accounts.
         </p>
         <a
           href={REPOSITORY_URL}
