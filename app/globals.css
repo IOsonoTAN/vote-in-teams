@@ -32,7 +32,7 @@
   --chart-6: oklch(0.72 0.13 215);
   --chart-7: oklch(0.7 0.19 130);
   --chart-8: oklch(0.68 0.2 350);
-  --radius: 0.875rem;
+  --radius: 0.5rem;
   --brand-from: oklch(0.56 0.23 268);
   --brand-to: oklch(0.58 0.24 305);
   --glow: oklch(0.62 0.2 285 / 0.28);
@@ -87,10 +87,10 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: var(--radius);
+  --radius-2xl: 0.6875rem;
+  --radius-3xl: 0.6875rem;
+  --radius-4xl: 9999px;
 }
 
 .dark {
@@ -241,14 +241,14 @@
 
 .rich-content code {
   background: var(--muted);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-md);
   padding: 0.1em 0.35em;
   font-size: 0.9em;
 }
 
 .rich-content pre {
   background: var(--muted);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-2xl);
   padding: 0.75rem 1rem;
   overflow-x: auto;
 }

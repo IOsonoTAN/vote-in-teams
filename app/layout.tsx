@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppFooter } from "@/components/app-footer";
 import { AppHeader } from "@/components/app-header";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Providers>
           <AppHeader />
           <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">{children}</main>
+          <AppFooter />
         </Providers>
       </body>
     </html>
