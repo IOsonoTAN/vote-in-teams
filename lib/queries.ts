@@ -43,6 +43,7 @@ export type Results = {
   invited: number;
   dates: DateResult[];
   options: OptionResult[];
+  voterEmails: string[] | null;
 };
 
 export type Ballot = {
@@ -101,8 +102,9 @@ export async function listEventsByCreator(email: string): Promise<EventSummary[]
   return rows.map((row) => ({ ...toEventView(row.event), invited: row.invited, voters: row.voters }));
 }
 
-type SharedResults = Omit<Results, "options"> & {
+type SharedResults = Omit<Results, "options" | "voterEmails"> & {
   options: (Omit<OptionResult, "isOwner"> & { createdBy: string })[];
+  voterEmails: string[];
 };
 
 export async function getEventResults(event: EventView, viewerEmail: string | null): Promise<Results> {
@@ -114,6 +116,7 @@ export async function getEventResults(event: EventView, viewerEmail: string | nu
 
   return {
     ...shared,
+    voterEmails: viewerEmail !== null ? shared.voterEmails : null,
     options: shared.options.map(({ createdBy, ...option }) => ({
       ...option,
       isOwner: viewerEmail !== null && createdBy === viewerEmail,
@@ -144,8 +147,8 @@ async function loadSharedResults(event: EventView): Promise<SharedResults> {
       .where(eq(eventOptions.eventId, event.id))
       .groupBy(eventOptions.id)
       .orderBy(asc(eventOptions.createdAt)),
-    db.execute<{ voters: number }>(
-      sql`select count(*)::int as voters from (select email from date_votes where event_id = ${event.id} union select ov.email from option_votes ov join event_options eo on eo.id = ov.option_id where eo.event_id = ${event.id}) v`,
+    db.execute<{ email: string }>(
+      sql`select email from (select email from date_votes where event_id = ${event.id} union select ov.email from option_votes ov join event_options eo on eo.id = ov.option_id where eo.event_id = ${event.id}) v order by email`,
     ),
     db
       .select({ invited: sql<number>`count(*)::int` })
@@ -156,11 +159,14 @@ async function loadSharedResults(event: EventView): Promise<SharedResults> {
   const dateCounts = new Map(dateRows.map((row) => [row.date, row.count]));
   const dates = buildEventDates(event.startDate, event.endDate, event.includeWeekends);
 
+  const voterEmails = voterRows.rows.map((row) => row.email);
+
   return {
-    voters: voterRows.rows[0]?.voters ?? 0,
+    voters: voterEmails.length,
     invited: inviteRows[0]?.invited ?? 0,
     dates: dates.map((date) => ({ date, count: dateCounts.get(date) ?? 0 })),
     options: optionRows,
+    voterEmails,
   };
 }
 

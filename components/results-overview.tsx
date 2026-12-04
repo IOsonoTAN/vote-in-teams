@@ -3,6 +3,7 @@
 import { Bar, BarChart, CartesianGrid, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { BarChart3, Users } from "lucide-react";
 import { CountUp } from "@/components/count-up";
+import { VoterAvatars } from "@/components/voter-avatars";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartContainer,
@@ -79,6 +80,7 @@ export function ResultsOverview({ results, optionsEnabled, optionsLabel }: Resul
             <span>invited</span>
           </span>
         </div>
+        {results.voterEmails !== null && <VoterAvatars emails={results.voterEmails} />}
       </CardHeader>
       <CardContent className={optionsEnabled ? "grid gap-8 md:grid-cols-2" : "grid gap-8"}>
         <div className="grid content-start gap-3">
