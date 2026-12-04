@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
-  Check,
   Clock3,
   Globe,
   Loader2,
@@ -28,6 +27,7 @@ import { EmailStep } from "@/components/email-step";
 import { EventStatusBanner } from "@/components/event-status-banner";
 import { OptionDialog, type EditingOption } from "@/components/option-dialog";
 import { ResultsOverview } from "@/components/results-overview";
+import { CopyLinkButton } from "@/components/copy-link-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -223,15 +223,18 @@ export function EventBoard({ event, description, results, ballot, email, invited
               {formatVoteDate(event.startDate).full} to {formatVoteDate(event.endDate).full}
             </p>
           </div>
-          {isCreator && (
-            <Link
-              href={`/admin/events/${event.id}`}
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-xl px-4")}
-            >
-              <Settings2 />
-              Manage event
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyLinkButton eventId={event.id} />
+            {isCreator && (
+              <Link
+                href={`/admin/events/${event.id}`}
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-xl px-4")}
+              >
+                <Settings2 />
+                Manage event
+              </Link>
+            )}
+          </div>
         </div>
         {description}
       </motion.header>
@@ -325,34 +328,17 @@ export function EventBoard({ event, description, results, ballot, email, invited
                     !canVote && "cursor-default",
                   )}
                 >
-                  <AnimatePresence>
-                    {selected && (
-                      <motion.span
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                        className="absolute top-0.5 left-0.5 flex size-3.5 items-center justify-center rounded-full bg-white/25"
-                      >
-                        <Check className="size-2.5" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                  {leading && (
-                    <Trophy
-                      className={cn("absolute top-0.5 right-0.5 size-3", selected ? "text-white" : "text-amber-500")}
-                      aria-label="Leading"
-                    />
-                  )}
                   {showMonth && (
                     <span className={cn("text-[0.6rem] leading-none font-medium", selected ? "text-white/80" : "text-muted-foreground")}>{month}</span>
                   )}
                   <span className="text-sm leading-none font-bold tabular-nums sm:text-base">{day}</span>
                   <span
                     className={cn(
-                      "rounded-full px-1 text-[0.6rem] leading-4 font-medium tabular-nums",
+                      "flex items-center gap-0.5 rounded-full px-1 text-[0.6rem] leading-4 font-medium tabular-nums",
                       selected ? "bg-white/20" : "bg-muted text-muted-foreground",
                     )}
                   >
+                    {leading && <Trophy className={cn("size-2.5", selected ? "text-white" : "text-amber-500")} aria-label="Leading" />}
                     {count}
                   </span>
                 </motion.button>
