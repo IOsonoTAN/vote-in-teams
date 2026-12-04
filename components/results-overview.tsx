@@ -116,7 +116,6 @@ export function ResultsOverview({ results, optionsEnabled, optionsLabel }: Resul
                   <div className="relative mx-auto aspect-square w-full max-w-44">
                     <ChartContainer config={pieConfig} className="aspect-auto h-full w-full">
                       <PieChart>
-                        <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
                         <Pie
                           data={pieData}
                           dataKey="votes"
